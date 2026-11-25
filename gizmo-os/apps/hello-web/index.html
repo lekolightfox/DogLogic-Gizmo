@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Hello</title>
+<style>
+html,body{margin:0;height:100%;background:#0f141a;color:#e7edf3;font:28px system-ui,sans-serif}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+#clock{font:700 140px ui-monospace,monospace}
+#touch{color:#8da0b3;font-size:22px}
+.dot{position:fixed;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:#e9b949;opacity:.8;pointer-events:none}
+</style></head>
+<body><main>
+<div>Hello from a .gizapp</div>
+<div id="clock"></div>
+<div id="touch">Touch the screen - each finger shows a dot.</div>
+</main>
+<script>
+const clock = document.getElementById('clock');
+setInterval(() => clock.textContent = new Date().toLocaleTimeString(), 250);
+const dots = {};
+function draw(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const d = dots[t.identifier] || (dots[t.identifier] = document.body.appendChild(document.createElement('div')));
+    d.className = 'dot'; d.style.left = t.clientX + 'px'; d.style.top = t.clientY + 'px';
+  }
+  document.getElementById('touch').textContent = e.touches.length + ' finger(s)';
+}
+function lift(e) { for (const t of e.changedTouches) { dots[t.identifier]?.remove(); delete dots[t.identifier]; } draw(e); }
+addEventListener('touchstart', draw, {passive: false});
+addEventListener('touchmove', draw, {passive: false});
+addEventListener('touchend', lift); addEventListener('touchcancel', lift);
+</script></body></html>

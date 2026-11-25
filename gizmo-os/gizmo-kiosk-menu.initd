@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# FBG-1701 kiosk settings menu: Ctrl+Alt+S or a long press in a screen corner opens it
+# over the running app (see /usr/local/bin/gizmo-kiosk-menu). Root: it reads /dev/input
+# and changes kiosk/rotation settings. Its page is served on 127.0.0.1:8099 only.
+
+name="gizmo-kiosk-menu"
+description="FBG-1701 kiosk settings menu (Ctrl+Alt+S / corner hold)"
+supervisor="supervise-daemon"
+respawn_delay=3
+respawn_max=0
+command="/usr/local/bin/gizmo-kiosk-menu"
+output_log="/var/log/gizmo-kiosk-menu.log"
+error_log="/var/log/gizmo-kiosk-menu.log"
+
+depend() {
+	need localmount
+	use gizmo-kiosk gizmo-touch
+	after gizmo-kiosk gizmo-touch udev-settle
+}

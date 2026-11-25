@@ -1,0 +1,10 @@
+# /etc/conf.d/gizmo-sensors
+
+# Driver names passed to new_device (any name from the driver's i2c id table).
+#GIZMO_SENSORS_ACCEL="bma255"
+#GIZMO_SENSORS_TEMP="tmp75b"
+#GIZMO_SENSORS_INA="ina226"
+
+# INA226 shunt resistor in micro-ohms, used only if the kernel has ina2xx (Alpine's lts
+# does not; then set shunt_uohm in /etc/gizmo-agent.conf instead). Unknown so far.
+#GIZMO_SENSORS_SHUNT_UOHM=""

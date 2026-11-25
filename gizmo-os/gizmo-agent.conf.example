@@ -1,0 +1,67 @@
+# /etc/gizmo-agent.conf - optional: with no file at all the Gizmo shows up in Home Assistant
+# on its own (Settings > Devices & services > "Discovered": ESPHome, gizmo-xxxxxx > Add).
+# Everything below is a default or an advanced option. chmod 600 if you add an MQTT password.
+
+[esphome]
+# Home Assistant's ESPHome integration discovers the Gizmo via mDNS and talks to it on
+# this port. No password or key needed (not encrypted yet).
+enabled = yes
+port = 6053
+# Name shown in Home Assistant; defaults to the host name.
+#friendly_name = Kitchen panel
+# Announce the Gizmo on the network (turn off only to hide it, e.g. on a test network).
+advertise = yes
+
+[bluetooth]
+# Bluetooth proxy for Home Assistant (over the ESPHome API): HA's Bluetooth integrations
+# and presence detection use the Gizmo's radio. Talks to hci0 directly; no BlueZ needed.
+proxy = yes
+# Active scanning also asks devices for their scan response (names, more data) at a small
+# cost in privacy and radio traffic. HA can switch this itself.
+active = no
+
+[mqtt]
+# Advanced: MQTT with Home Assistant discovery, for setups without the ESPHome
+# integration or for other MQTT tools. Off unless a host is set. Don't run both for the
+# same Home Assistant - every entity would appear twice.
+#enabled = yes
+#host = 192.168.1.10
+#port = 1883
+#username =
+#password =
+#tls = no
+
+[agent]
+# State is published every <interval> seconds (and at once on a change or a touch).
+interval = 30
+# Touch activity stays "on" this many seconds after the last touch.
+touch_hold = 60
+# MQTT only:
+discovery_prefix = homeassistant
+topic_base = gizmo
+# INA226 shunt resistor in micro-ohms (unknown so far). Set it to publish 5 V current and
+# power; until then only bus voltage and shunt voltage (proportional to current) are sent.
+#shunt_uohm = 2000
+allow_reboot = yes
+# Backlight device; default: the platform one (gizmo_backlight). intel_backlight does nothing here.
+#backlight = gizmo_backlight
+# Auto-brightness from the ambient light sensor (also a switch in HA; HA's setting is kept
+# in /var/lib/gizmo-agent/auto_brightness). Backlight goes from _min in the dark to _max
+# at _lux and brighter, on a log scale.
+auto_brightness = no
+auto_brightness_min = 20
+auto_brightness_max = 255
+auto_brightness_lux = 500
+# Kiosk app/URL (/etc/gizmo-kiosk.conf) and rotation mode (/etc/conf.d/gizmo-rotate) from HA.
+allow_kiosk_control = yes
+
+[names]
+# Friendly names for the temperature sensors (locations not mapped yet).
+#0x48 = Carrier temperature
+#0x4a = Module temperature
+#0x4b = Ambient temperature
+
+[orientation]
+# Dominant gravity axis -> name. Defaults (measured): z+ = table-top,
+# x+ = landscape, x- = landscape (flipped), y- = portrait, y+ = portrait (flipped).
+#z+ = desk stand

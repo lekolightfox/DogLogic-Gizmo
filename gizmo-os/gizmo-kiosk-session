@@ -1,0 +1,73 @@
+#!/bin/sh
+# Runs inside cage as the kiosk user (started by /etc/init.d/gizmo-kiosk).
+# Rotates the panel once, then keeps (re)launching the app from /etc/gizmo-kiosk.conf.
+# The compositor keeps the display the whole time, so app restarts never touch KMS.
+CONF=/etc/gizmo-kiosk.conf
+
+log() { echo "gizmo-kiosk-session: $*" >&2; }
+
+# Current rotation (from gizmo-rotate: fixed or from the accelerometer). It re-applies
+# the transform itself whenever the unit is turned.
+gizmo-rotate output || log "could not set the output transform"
+
+run_app() {
+	case "$KIOSK_APP" in
+	browser)
+		case "$KIOSK_BROWSER" in
+		firefox)
+			mkdir -p "$HOME/firefox"
+			kiosk=--kiosk
+			[ "$KIOSK_BROWSER_MODE" = windowed ] && kiosk=
+			# shellcheck disable=SC2086
+			MOZ_ENABLE_WAYLAND=1 firefox $kiosk --profile "$HOME/firefox" $KIOSK_BROWSER_ARGS "$KIOSK_URL"
+			;;
+		*)
+			# A crash leaves the profile locked and chromium then refuses to start.
+			rm -f "$HOME/chromium/SingletonLock" "$HOME/chromium/SingletonSocket" "$HOME/chromium/SingletonCookie"
+			# fullscreen: --app (under cage, --kiosk alone still shows tabs and the address bar:
+			# chromium's fullscreen request isn't honoured; an app window has neither).
+			# windowed: a normal browser window with tabs and the address bar.
+			if [ "$KIOSK_BROWSER_MODE" = windowed ]; then
+				set -- "$KIOSK_URL"
+			else
+				set -- --kiosk --app="$KIOSK_URL" --overscroll-history-navigation=0
+			fi
+			# shellcheck disable=SC2086
+			chromium "$@" --ozone-platform=wayland --user-data-dir="$HOME/chromium" \
+				--no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
+				--disable-features=Translate --check-for-update-interval=31536000 $KIOSK_BROWSER_ARGS
+			;;
+		esac
+		;;
+	customapp)
+		# Custom App draws unrotated: the compositor does the rotation. No Qt title bar.
+		set -- --kiosk
+		[ -n "$CUSTOMAPP_PROFILE" ] && set -- "$@" --profile "$CUSTOMAPP_PROFILE"
+		# shellcheck disable=SC2086
+		QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1 CUSTOMAPP_ROTATE=0 "${CUSTOMAPP_BIN:-/opt/customapp/build/customapp}" "$@" $CUSTOMAPP_EXTRA_ARGS
+		;;
+	command)
+		sh -c "$KIOSK_COMMAND"
+		;;
+	app:*)
+		# An installed .gizapp (see gizmo-app); it knows how to start itself.
+		gizmo-app run "${KIOSK_APP#app:}"
+		;;
+	*)
+		log "unknown KIOSK_APP '$KIOSK_APP' in $CONF"
+		sleep 30
+		;;
+	esac
+}
+
+while :; do
+	# Compositor gone (or shutting down and waiting for us): stop relaunching.
+	kill -0 "$PPID" 2>/dev/null || exit 0
+	KIOSK_APP=browser KIOSK_BROWSER=chromium KIOSK_BROWSER_MODE=fullscreen KIOSK_URL="about:blank" KIOSK_RESTART_DELAY=2
+	# shellcheck disable=SC1090
+	[ -r "$CONF" ] && . "$CONF"
+	log "starting $KIOSK_APP"
+	run_app
+	log "app exited ($?), restarting in ${KIOSK_RESTART_DELAY} s"
+	sleep "$KIOSK_RESTART_DELAY"
+done

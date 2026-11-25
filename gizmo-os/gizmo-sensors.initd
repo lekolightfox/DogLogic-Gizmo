@@ -1,0 +1,146 @@
+#!/sbin/openrc-run
+# Bind the standard kernel drivers to the FBG-1701's sensors on the i801 SMBus.
+#
+#   0x10  Bosch BMA255 accelerometer   bmc150-accel  -> IIO (in_accel_{x,y,z}_raw)
+#   0x40  TI INA226 power monitor      ina2xx        -> hwmon (5 V rail) - not in Alpine's
+#         lts kernel (CONFIG_SENSORS_INA2XX off); gizmo-agent then reads it via i2c-dev
+#   0x48  temperature (TI TMP75B)      lm75          -> hwmon
+#   0x4a  temperature (TI TMP75B)      lm75          -> hwmon
+#   0x4b  temperature (TI TMP75B)      lm75          -> hwmon
+#
+# The kernel then owns these addresses and serialises bus access with gizmo-touch
+# (0x38, i2c-dev). Chips with an ID register are checked before a driver is bound.
+# Note: binding writes the chips' config registers (the drivers set resolution,
+# range and averaging), as any stock Linux system would.
+
+name="gizmo-sensors"
+description="FBG-1701 sensors (accelerometer, temperatures, INA226) via kernel drivers"
+
+: "${GIZMO_SENSORS_ACCEL:=bma255}"
+: "${GIZMO_SENSORS_TEMP:=tmp75b}"
+: "${GIZMO_SENSORS_INA:=ina226}"
+
+depend() {
+	need localmount
+	after udev-settle modules
+	before gizmo-agent
+}
+
+find_bus() {
+	for a in /sys/bus/i2c/devices/i2c-*/name; do
+		if grep -q "SMBus I801" "$a" 2>/dev/null; then
+			b="${a%/name}"; echo "${b##*/i2c-}"; return 0
+		fi
+	done
+	return 1
+}
+
+# add <bus> <driver> <addr>: bind unless already bound
+add() {
+	dev="/sys/bus/i2c/devices/$1-$(printf '%04x' "$3")"
+	[ -e "$dev" ] && return 0
+	echo "$2 $3" > "/sys/bus/i2c/devices/i2c-$1/new_device" || return 1
+	if [ ! -e "$dev/driver" ]; then
+		# An unbound client would still block i2c-dev access to the address: remove it.
+		echo "$3" > "/sys/bus/i2c/devices/i2c-$1/delete_device"
+		say eerror "$2 at $3: no driver bound"
+		return 1
+	fi
+	say einfo "$2 at $3 -> $(ls "$dev" | grep -E '^(hwmon|iio:device)' | tr '\n' ' ')"
+}
+
+bound() { [ -e "/sys/bus/i2c/devices/$1-$(printf '%04x' "$2")/driver" ]; }
+
+# say <einfo|ewarn|eerror> <msg>: to the console at start, to syslog from the retry loop
+say() {
+	if [ -n "$RETRYING" ]; then logger -t gizmo-sensors "$2"; else "$1" "$2"; fi
+}
+
+# bind_all <bus>: bind every sensor that answers; sets $missing to the number still missing
+bind_all() {
+	missing=0
+	# Accelerometer: chip ID 0xfa at reg 0x00 (BMA255)
+	if ! bound "$1" 0x10; then
+		if [ "$(i2cget -f -y "$1" 0x10 0x00 b 2>/dev/null)" = "0xfa" ]; then
+			add "$1" "$GIZMO_SENSORS_ACCEL" 0x10 || missing=$((missing + 1))
+		else
+			[ -z "$RETRYING" ] && ewarn "0x10: no BMA255 (no answer or chip ID mismatch)"
+			missing=$((missing + 1))
+		fi
+	fi
+
+	# INA226: manufacturer 0x5449 ("TI") at 0xfe, die ID 0x2260 at 0xff (SMBus word reads are byte-swapped)
+	if [ "$have_ina" = yes ] && ! bound "$1" 0x40; then
+		if [ "$(i2cget -f -y "$1" 0x40 0xfe w 2>/dev/null)" = "0x4954" ] &&
+		   [ "$(i2cget -f -y "$1" 0x40 0xff w 2>/dev/null)" = "0x6022" ]; then
+			if add "$1" "$GIZMO_SENSORS_INA" 0x40 && [ -n "$GIZMO_SENSORS_SHUNT_UOHM" ]; then
+				for s in /sys/bus/i2c/devices/"$1"-0040/hwmon/hwmon*/shunt_resistor; do
+					echo "$GIZMO_SENSORS_SHUNT_UOHM" > "$s"
+				done
+			fi
+		else
+			[ -z "$RETRYING" ] && ewarn "0x40: no INA226 (no answer or ID mismatch)"
+			missing=$((missing + 1))
+		fi
+	fi
+
+	# Temperature sensors: no ID register; just check they answer.
+	for a in 0x48 0x4a 0x4b; do
+		bound "$1" "$a" && continue
+		if i2cget -f -y "$1" "$a" 0x00 b >/dev/null 2>&1; then
+			add "$1" "$GIZMO_SENSORS_TEMP" "$a" || missing=$((missing + 1))
+		else
+			[ -z "$RETRYING" ] && ewarn "$a: no answer"
+			missing=$((missing + 1))
+		fi
+	done
+}
+
+RETRY_PID=/run/gizmo-sensors-retry.pid
+
+start() {
+	ebegin "Registering FBG-1701 sensors"
+	modprobe -q i2c-dev
+	bus="$(find_bus)" || { eend 1 "i801 SMBus not found"; return 1; }
+	for m in bmc150_accel_i2c lm75 coretemp; do
+		modprobe -q "$m" || ewarn "module $m not available"
+	done
+	have_ina=no
+	if modprobe -q ina2xx; then
+		have_ina=yes
+	else
+		einfo "0x40: no ina2xx module - gizmo-agent reads the INA226 directly"
+	fi
+
+	bind_all "$bus"
+	if [ "$missing" -gt 0 ]; then
+		# The SMBus devices have been seen to vanish for a while (see docs/troubleshooting.md):
+		# keep trying in the background rather than staying without sensors until reboot.
+		ewarn "$missing sensor(s) not found - retrying every 30 s for 15 min"
+		(
+			RETRYING=1
+			n=0
+			while [ $n -lt 30 ]; do
+				sleep 30
+				n=$((n + 1))
+				bind_all "$bus"
+				[ "$missing" -eq 0 ] && { logger -t gizmo-sensors "all sensors bound"; break; }
+			done
+			rm -f "$RETRY_PID"
+		) > /dev/null 2>&1 &
+		echo $! > "$RETRY_PID"
+	fi
+	eend 0
+}
+
+stop() {
+	ebegin "Unregistering FBG-1701 sensors"
+	[ -f "$RETRY_PID" ] && kill "$(cat "$RETRY_PID")" 2>/dev/null
+	rm -f "$RETRY_PID"
+	bus="$(find_bus)" || { eend 0; return 0; }
+	for a in 0x10 0x40 0x48 0x4a 0x4b; do
+		[ -e "/sys/bus/i2c/devices/$bus-$(printf '%04x' "$a")" ] &&
+			echo "$a" > "/sys/bus/i2c/devices/i2c-$bus/delete_device"
+	done
+	eend 0
+}

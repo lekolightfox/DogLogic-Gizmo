@@ -1,0 +1,2 @@
+# Let the video group (the kiosk user) set the FPGA backlight without root.
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="gizmo_backlight", RUN+="/bin/chgrp video /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/brightness"

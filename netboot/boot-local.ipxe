@@ -1,0 +1,4 @@
+#!ipxe
+echo Gizmo netboot: local mode, booting from eMMC
+sleep 2
+exit

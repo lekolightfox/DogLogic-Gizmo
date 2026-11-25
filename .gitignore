@@ -1,0 +1,16 @@
+# Firmware images and flash dumps: one-of-a-kind backups, and they contain Intel
+# TXE/FSP and Facebook/AMI firmware. Keep them out of git.
+*.bin
+*.rom
+*.fd
+*.efi
+
+# Alpine images
+*.iso
+*.tar.gz
+netboot/boot/
+
+# Build output
+coreboot/out/
+
+.DS_Store

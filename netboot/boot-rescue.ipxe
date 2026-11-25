@@ -1,0 +1,9 @@
+#!ipxe
+# Replace SERVER_IP with the address of the computer running gizmo-netserve.py, e.g.
+#   sed -i.bak s/SERVER_IP/192.0.2.10/g boot-rescue.ipxe
+set server SERVER_IP
+echo Gizmo netboot: Alpine 3.24 rescue from ${server}
+set base http://${server}:8000/boot
+kernel ${base}/vmlinuz-lts ip=dhcp BOOTIF=01-${netX/mac:hexhyp} alpine_repo=http://${server}/alpine/v3.24/main modloop=${base}/modloop-lts ssh_key=http://${server}:8000/key modules=loop,squashfs,sd-mod,usb-storage console=tty0
+initrd ${base}/initramfs-lts
+boot

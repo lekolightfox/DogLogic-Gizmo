@@ -1,0 +1,2 @@
+# Let the video group (the kiosk user) set the Gizmo light zones without root.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="gizmo:rgb:*", RUN+="/bin/chgrp video /sys%p/brightness /sys%p/multi_intensity /sys%p/trigger", RUN+="/bin/chmod g+w /sys%p/brightness /sys%p/multi_intensity /sys%p/trigger"

@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# Feed the FBG-1701's FPGA power-off watchdog.
+#
+# FPGA I/O port 0x29c: bits 7-6 always 11, bit 4 read-only flag, bits 3-0 = minutes left (max 15, see 0x29d).
+# It counts down once a minute; when it runs out the FPGA holds the power
+# button and the board is forced off and back on (~14 min after a warm boot).
+# Writing the port reloads it, so write 0xcf (15 minutes) every 60 seconds.
+# If this service stops, the board still power-cycles itself within ~15 min.
+
+name="gizmo-wdt"
+description="Feed the FBG-1701 FPGA power-off watchdog"
+command="/bin/sh"
+command_args="-c 'while :; do printf \"\\317\" | dd of=/dev/port bs=1 seek=668 count=1 conv=notrunc 2>/dev/null; sleep 60; done'"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+
+depend() {
+	after localmount
+}

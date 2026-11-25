@@ -1,0 +1,57 @@
+#!/sbin/openrc-run
+# App-neutral kiosk for the FBG-1701: cage (wlroots kiosk compositor) owns the panel for the
+# whole session and gizmo-kiosk-session keeps relaunching the app inside it as a Wayland client.
+# Runs as the unprivileged "kiosk" user; seatd hands it the DRM and input devices.
+# The app is chosen in /etc/gizmo-kiosk.conf, rotation by gizmo-rotate.
+# cage -d: ask apps for server-side decorations (cage draws none), so no title bars.
+
+name="gizmo-kiosk"
+description="FBG-1701 kiosk (cage + app from /etc/gizmo-kiosk.conf)"
+supervisor="supervise-daemon"
+respawn_delay=3
+respawn_max=0
+
+: "${KIOSK_USER:=kiosk}"
+: "${KIOSK_RUNTIME_DIR:=/run/kiosk}"
+command="/usr/bin/env"
+command_args="-i PATH=/usr/local/bin:/usr/bin:/bin HOME=/var/lib/kiosk USER=$KIOSK_USER XDG_RUNTIME_DIR=$KIOSK_RUNTIME_DIR LANG=C.UTF-8 LIBSEAT_BACKEND=seatd cage -d -s -- /usr/local/bin/gizmo-kiosk-session"
+command_user="$KIOSK_USER"
+output_log="/var/log/gizmo-kiosk.log"
+error_log="/var/log/gizmo-kiosk.log"
+
+depend() {
+	need localmount seatd
+	# "use", not "need": gizmo-rotate restarts gizmo-touch to apply a new touch matrix,
+	# and that must not take the compositor down with it.
+	use gizmo-touch gizmo-rotate
+	after udev-settle networking gizmo-touch gizmo-rotate
+}
+
+start_pre() {
+	checkpath -f -m 0644 -o "$KIOSK_USER" /var/log/gizmo-kiosk.log
+	checkpath -d -m 0700 -o "$KIOSK_USER" "$KIOSK_RUNTIME_DIR"
+	# The panel comes up via i915; don't start before its DRM device exists.
+	n=0
+	while [ ! -e /dev/dri/card0 ] && [ $n -lt 20 ]; do
+		sleep 0.5
+		n=$((n + 1))
+	done
+}
+
+# On SIGTERM cage closes its clients and then waits for the session script, which would just
+# relaunch the app - so stop the whole kiosk user's session, not only cage (seen in testing:
+# a stuck cage keeps the seat and the next start fails with "seat is VT-bound").
+stop_pre() {
+	pkill -TERM -u "$KIOSK_USER" 2>/dev/null
+	return 0
+}
+
+stop_post() {
+	n=0
+	while pgrep -u "$KIOSK_USER" >/dev/null && [ $n -lt 10 ]; do
+		sleep 0.5
+		n=$((n + 1))
+	done
+	pkill -KILL -u "$KIOSK_USER" 2>/dev/null
+	return 0
+}

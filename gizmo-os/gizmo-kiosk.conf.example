@@ -1,0 +1,47 @@
+# /etc/gizmo-kiosk.conf - which app the kiosk shows (read by gizmo-kiosk-session, shell syntax).
+# Re-read every time the app is (re)launched: edit, then `rc-service gizmo-kiosk restart`
+# (or just kill the app - the session starts it again with the new settings).
+# Rotation is not set here: see /etc/conf.d/gizmo-rotate.
+
+# browser  - full-screen web page (Home Assistant dashboard, anything with a URL)
+# customapp  - Custom App (needs /opt/customapp/build/customapp)
+# command  - any Wayland client, given in KIOSK_COMMAND
+# app:NAME - an app installed with gizmo-app (.gizapp from USB, the network or the menu)
+KIOSK_APP=browser
+
+# --- browser
+KIOSK_URL="http://homeassistant.local:8123/"
+# chromium or firefox (install the package: apk add chromium / firefox)
+KIOSK_BROWSER=chromium
+# fullscreen (just the page) or windowed (tabs and the address bar, so people can browse).
+# Also used for web and URL apps installed with gizmo-app.
+KIOSK_BROWSER_MODE=fullscreen
+# Extra browser options, e.g. "--force-device-scale-factor=1.5" for chromium
+KIOSK_BROWSER_ARGS=""
+
+# --- customapp
+CUSTOMAPP_BIN=/opt/customapp/build/customapp
+# Profile to load. Empty = the one used last (or the set-up screen on first run).
+CUSTOMAPP_PROFILE=""
+CUSTOMAPP_EXTRA_ARGS=""
+
+# --- command (runs with sh -c, as the kiosk user)
+KIOSK_COMMAND=""
+
+# Seconds to wait before relaunching an app that exited.
+KIOSK_RESTART_DELAY=2
+
+# --- settings menu (gizmo-kiosk-menu): Ctrl+Alt+S on a keyboard always opens it.
+# Touch: hold fingers on the screen (area follows the rotation). Also set from the menu.
+KIOSK_MENU_GESTURE=on
+# zone of a 3x3 grid (the fingers' centre point): top-left top top-right left center right
+# bottom-left bottom bottom-right
+KIOSK_MENU_AREA=top-left
+# how many fingers (1-5)
+KIOSK_MENU_FINGERS=1
+# seconds (1-10)
+KIOSK_MENU_HOLD=3
+
+# --- network app install: upload page on http://<unit>:8098, paired with a PIN shown on the
+# screen. on or off (also switched in the menu).
+KIOSK_NET_INSTALL=on

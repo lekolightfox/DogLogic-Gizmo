@@ -1,0 +1,38 @@
+#!/sbin/openrc-run
+# Gizmo light zones: the PCA9543 mux at SMBus 0x72 (left/right) and the eight LP55231 at
+# 0x32..0x35 behind it, as gizmo:rgb:<side>-<zone> LEDs (gizmo-leds.ko). Same devices
+# Facebook's gizmohw instantiated.
+
+description="Gizmo RGB light zones (LP55231 behind the PCA9543 mux)"
+
+depend() {
+	need localmount
+	after modules udev
+}
+
+start() {
+	ebegin "Setting up Gizmo light zones"
+	modprobe i2c-mux-pca954x && modprobe gizmo-leds || { eend 1 "modules missing"; return 1; }
+
+	local bus="" a
+	for a in /sys/bus/i2c/devices/i2c-*; do
+		grep -q "SMBus I801" "$a/name" 2>/dev/null && bus=$a
+	done
+	[ -n "$bus" ] || { eend 1 "no i801 SMBus"; return 1; }
+	local mux=/sys/bus/i2c/devices/${bus##*i2c-}-0072
+	[ -e "$mux" ] || echo pca9543 0x72 > "$bus/new_device"
+
+	local i=0
+	while [ ! -e "$mux/channel-1" ] && [ $i -lt 20 ]; do sleep 0.1; i=$((i + 1)); done
+	[ -e "$mux/channel-1" ] || { eend 1 "PCA9543 mux did not come up"; return 1; }
+
+	local ch side child nr addr
+	for ch in 0 1; do
+		[ $ch = 0 ] && side=left || side=right
+		child=$(readlink -f "$mux/channel-$ch"); nr=${child##*i2c-}
+		for addr in 32 33 34 35; do
+			[ -e "/sys/bus/i2c/devices/$nr-00$addr" ] || echo "gizmo-led-$side 0x$addr" > "$child/new_device"
+		done
+	done
+	eend 0
+}

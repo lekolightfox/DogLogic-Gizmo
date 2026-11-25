@@ -1,0 +1,33 @@
+# /etc/conf.d/gizmo-rotate - screen rotation (compositor, touchscreen and console together)
+
+# 90 = right way up in landscape / the table-top stand (and what the firmware logo is drawn
+# for); 270 = landscape the other way up; 0 / 180 = portrait.
+# auto = follow the accelerometer using ROTATE_MAP below.
+ROTATE=auto
+
+# auto: orientation -> transform. Keys: dominant in-plane gravity axis (x+ x- y+ y-), or
+# z+ / z- when the body lies flat - the sensor is in the body, so the table-top stand reads
+# z+. Unmapped keys keep the current rotation. Learn each pose: set the unit in it, make the
+# screen right way up with `gizmo-rotate apply N`, run `gizmo-rotate learn N` (in-plane keys
+# also get the opposite axis as N+180). `gizmo-rotate read` shows the live key.
+# Measured, same for every FBG-1701: table-top stand z+ (90), wall /
+# tilted up landscape x+ (90) or x- (270), standing on end y- (0) or y+ (180).
+ROTATE_MAP="x+:90 x-:270 y+:180 y-:0 z+:90"
+
+# auto: rotation used when the sensor can't be read (and nothing was used before).
+ROTATE_DEFAULT=90
+
+# auto: seconds the new orientation must hold before the screen turns.
+ROTATE_SETTLE=1.5
+
+# auto: degrees the body must lean from flat before an in-plane axis counts (below: z+/z-).
+ROTATE_MIN_TILT=15
+
+# Display size: how much larger apps lay out (1 = native 1920x1200; 1.25, 1.5, 1.75, 2 make
+# tiles, text and buttons bigger, e.g. for a Home Assistant dashboard seen from across a room).
+# Apps still render at the panel's native resolution. Also set from the kiosk menu.
+SCALE=1
+
+# Compositor output and the kiosk's Wayland runtime directory.
+ROTATE_OUTPUT=eDP-1
+KIOSK_RUNTIME_DIR=/run/kiosk

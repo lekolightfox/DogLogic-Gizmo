@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+# MQTT agent: FBG-1701 sensors and controls for Home Assistant (see gizmo-agent.py).
+
+name="gizmo-agent"
+description="FBG-1701 MQTT agent with Home Assistant discovery"
+command="/usr/local/bin/gizmo-agent"
+command_args="${GIZMO_AGENT_CONF:-/etc/gizmo-agent.conf}"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/${RC_SVCNAME}.log"
+error_log="/var/log/${RC_SVCNAME}.log"
+respawn_delay=10
+supervisor="supervise-daemon"
+
+depend() {
+	need net localmount
+	after gizmo-sensors gizmo-touch chronyd
+}

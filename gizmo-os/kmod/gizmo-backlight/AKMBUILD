@@ -1,0 +1,4 @@
+# Alpine Kernel Module Support: rebuilt automatically for every installed kernel.
+modname=gizmo-backlight
+modver=1.0.0
+built_modules='gizmo-backlight.ko'

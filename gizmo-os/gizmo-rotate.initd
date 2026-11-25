@@ -1,0 +1,34 @@
+#!/sbin/openrc-run
+# FBG-1701 screen rotation (see /usr/local/bin/gizmo-rotate). Sets the compositor transform,
+# the touch calibration matrix and the console rotation from one value. With ROTATE=auto it
+# keeps running and follows the accelerometer; otherwise it applies the rotation once.
+# Settings: /etc/conf.d/gizmo-rotate.
+
+name="gizmo-rotate"
+description="FBG-1701 screen rotation (fixed or from the accelerometer)"
+
+if [ "${ROTATE:-90}" = auto ]; then
+	supervisor="supervise-daemon"
+	respawn_delay=5
+	respawn_max=0
+	command="/usr/local/bin/gizmo-rotate"
+	command_args="watch"
+	output_log="/var/log/gizmo-rotate.log"
+	error_log="/var/log/gizmo-rotate.log"
+else
+	start() { :; }
+	stop() { :; }
+fi
+
+depend() {
+	need localmount
+	after gizmo-sensors udev-settle
+	# The touch matrix file must exist before the touchscreen device appears.
+	before gizmo-touch gizmo-kiosk
+}
+
+start_pre() {
+	ebegin "Setting screen rotation"
+	/usr/local/bin/gizmo-rotate apply
+	eend $?
+}
