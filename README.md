@@ -98,6 +98,8 @@ you can support it:
 Issues and pull requests are welcome — especially from people with other Gizmo variants
 (board versions, panels, NFC-equipped units).
 
+**Contact:** [info@doglogictech.com](mailto:info@doglogictech.com)
+
 ## License
 
 [GPL-2.0](LICENSE) — the coreboot patches and kernel drivers have to be GPL-2.0, and the
