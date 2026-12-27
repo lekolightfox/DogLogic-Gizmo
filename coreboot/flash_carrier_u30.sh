@@ -10,7 +10,7 @@ ROM=${1:?usage: $0 <rom> [tag]}
 TAG=${2:-$(date +%Y%m%d-%H%M%S)}
 B=${GIZMO_BACKUPS:-$HOME/gizmo-backups}
 mkdir -p "$B"
-sum5() { if command -v md5 >/dev/null 2>&1; then sum5 "$1"; else md5sum "$1" | cut -d" " -f1; fi; }
+sum5() { if command -v md5 >/dev/null 2>&1; then md5 -q "$1"; else md5sum "$1" | cut -d" " -f1; fi; }
 [ -f "$ROM" ] || { echo "!! $ROM not found"; exit 1; }
 echo "== Checking for the 3.3 V U30 chip"
 flashrom -p ch341a_spi -c "$CHIP" 2>&1 | grep -q "Found .*\"$CHIP\"" || {

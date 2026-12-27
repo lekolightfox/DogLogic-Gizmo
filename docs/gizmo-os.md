@@ -105,7 +105,7 @@ and saves it.
 | `gizmo-touch` | `ft5x-uinput`: polls the touch controller, presents a multitouch device |
 | `gizmo-sensors` | Binds kernel drivers for the accelerometer (`bma255`) and the temperature sensors (`tmp75b`), retrying for 15 min if a chip is missing at boot |
 | `gizmo-rotate` | One rotation for compositor, touch matrix and console. `ROTATE=auto` (accelerometer) or `0/90/180/270`; `SCALE=1…2` for larger content. `/etc/conf.d/gizmo-rotate`; `gizmo-rotate read` / `learn N` to re-map poses |
-| `gizmo-kiosk` | cage (Wayland kiosk compositor) as the unprivileged `kiosk` user, relaunching the app. `/etc/gizmo-kiosk.conf` |
+| `gizmo-kiosk` | cage or sway (Wayland compositors) as the unprivileged `kiosk` user, relaunching the app. `/etc/gizmo-kiosk.conf` |
 | `gizmo-kiosk-menu` | The on-screen settings menu |
 | `gizmo-agent` | Home Assistant agent |
 
@@ -114,6 +114,14 @@ and saves it.
 `/etc/gizmo-kiosk.conf` picks the app: `KIOSK_APP=browser` with `KIOSK_URL` (chromium in app mode,
 `KIOSK_BROWSER_MODE=fullscreen|windowed`), `command` with `KIOSK_COMMAND`, `customapp`, or
 `app:<name>` for an installed `.gizapp`. It's re-read before every app launch.
+
+**On-screen keyboard:** pops up when a text field in the chromium kiosk is tapped, and shrinks the
+page above it. Number fields get a number pad. It needs the sway compositor, which
+`gizmo-kiosk-setup browser` selects unless `/etc/conf.d/gizmo-kiosk` has `KIOSK_KEYBOARD=off`.
+
+**Second display:** with `KIOSK_COMPOSITOR=sway` in `/etc/conf.d/gizmo-kiosk`, a window titled
+`Gizmo HDMI` goes full-screen on the HDMI output and everything else stays on the panel. After a
+change run `gizmo-kiosk-setup <app>` and `rc-service gizmo-kiosk restart`.
 
 **Settings menu:** **hold one finger in the top-left corner for 3 s** (configurable: 1–5 fingers,
 any zone of a 3×3 grid, hold time) or press **Ctrl+Alt+S**. It covers the app, rotation and display

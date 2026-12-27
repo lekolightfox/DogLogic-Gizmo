@@ -70,6 +70,18 @@ coreboot/flash_carrier_u30.sh coreboot/out/doglogic-gizmo.rom D8C497123456
 
 Flashing U30 is optional; it keeps a known image on the second boot chip.
 
+**Both chips at once (macOS):** with two CH341As and two clips, one **with** the 1.8 V adapter on
+the module chip and one **without** it on U30:
+
+```sh
+coreboot/flash_both.sh 0090FB123456 D8C497123456 coreboot/out/doglogic-gizmo.rom           # backups only
+coreboot/flash_both.sh --write 0090FB123456 D8C497123456 coreboot/out/doglogic-gizmo.rom   # backups, then flash
+```
+
+It works out which programmer has which chip, and writes only if two backup reads of each match.
+Check which clip is which first: probing the module chip without the adapter puts 3.3 V on it.
+Needs the Xcode command line tools, and `flashrom` and `libusb` from Homebrew.
+
 **The first boot after a full flash shows about a minute of black screen** while memory training
 reruns. Judge the result on the second boot.
 

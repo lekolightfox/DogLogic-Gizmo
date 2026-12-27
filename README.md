@@ -21,7 +21,8 @@ display for your own app.
   - `gizmo-intc` — the FPGA's interrupt lines (touch, light sensor, accelerometer…)
   - `gizmo-enables` — the FPGA's power switches (USB power, Bluetooth antenna…)
   - `gizmo-ts` — interrupt-driven touch through the kernel's `edt-ft5x06` driver
-- **Kiosk:** full-screen browser or your own app, an on-screen settings menu (network,
+- **Kiosk:** full-screen browser with an on-screen keyboard, or your own app; optional second
+  display over HDMI, an on-screen settings menu (network,
   time, rotation, display size, screen schedule), app packages installable from USB or
   the network.
 - **Home Assistant:** an agent that shows up over the ESPHome API with the screen, the
@@ -54,8 +55,8 @@ media player. See [troubleshooting](docs/troubleshooting.md#not-done-yet).
 1. **Build the firmware** — `coreboot/build.sh <coreboot-tree> <ipxe-tree>`: upstream coreboot
    plus our patch and config, and two blobs read from your own board. Pre-built images are not
    published. → [docs/firmware.md](docs/firmware.md)
-2. **Flash** — `coreboot/flash_module.sh <rom> <tag>` with the clip (1.8 V adapter on); later
-   updates run from Linux with `flashrom -p internal`.
+2. **Flash** — `coreboot/flash_module.sh <rom> <tag>` with the clip (1.8 V adapter on), or
+   both chips at once with `coreboot/flash_both.sh` (macOS, two programmers); later updates run from Linux with `flashrom -p internal`.
 3. **Netboot a rescue system** — `netboot/gizmo-netserve.py` and `netboot/proxydhcp.py` on a
    computer on the same network, then pick iPXE in the Gizmo's boot menu (ESC).
    → [docs/gizmo-os.md](docs/gizmo-os.md#installing)

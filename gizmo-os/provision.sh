@@ -14,8 +14,8 @@
 #   gizmo/ft5x-uinput.c, gizmo-touch.initd, gizmo-wdt.initd, 99-gizmo-touch.rules
 #   gizmo/gizmo-sensors.initd, gizmo-sensors.confd, gizmo-agent.py, gizmo-agent.initd, gizmo-agent.conf.example
 #   gizmo/gizmo-rotate.py, gizmo-rotate.initd, gizmo-rotate.confd
-#   gizmo/gizmo-kiosk.initd, gizmo-kiosk-session, gizmo-kiosk.conf.example, gizmo-kiosk-setup.sh
-#   gizmo/gizmo-kiosk-menu.py, gizmo-kiosk-menu.initd, gizmo-app.py, gizmo-sysconf.py
+#   gizmo/gizmo-kiosk.initd, gizmo-kiosk.confd, gizmo-kiosk-session, gizmo-kiosk.conf.example, gizmo-kiosk-setup.sh
+#   gizmo/gizmo-keyboard.py, gizmo-kiosk-menu.py, gizmo-kiosk-menu.initd, gizmo-app.py, gizmo-sysconf.py
 #   gizmo/customapp-src.tgz   Custom App source (CMakeLists.txt src qml tests tools profiles), app customapp only
 #   key                     SSH public key for root
 #
@@ -99,7 +99,8 @@ mkdir -p $WORK && cd $WORK
 for f in ft5x-uinput.c gizmo-touch.initd gizmo-wdt.initd 99-gizmo-touch.rules \
 	gizmo-sensors.initd gizmo-sensors.confd gizmo-agent.py gizmo-agent.initd gizmo-agent.conf.example \
 	gizmo-rotate.py gizmo-rotate.initd gizmo-rotate.confd \
-	gizmo-kiosk.initd gizmo-kiosk-session gizmo-kiosk.conf.example gizmo-kiosk-setup.sh \
+	gizmo-kiosk.initd gizmo-kiosk.confd gizmo-kiosk-session gizmo-kiosk.conf.example gizmo-kiosk-setup.sh \
+	gizmo-keyboard.py \
 	gizmo-kiosk-menu.py gizmo-kiosk-menu.initd gizmo-app.py gizmo-sysconf.py VERSION; do
 	wget -q "$SRC/gizmo/$f"
 done
@@ -117,7 +118,9 @@ install -m755 gizmo-rotate.py /usr/local/bin/gizmo-rotate
 install -m755 gizmo-rotate.initd /etc/init.d/gizmo-rotate
 install -m644 gizmo-rotate.confd /etc/conf.d/gizmo-rotate
 install -m755 gizmo-kiosk.initd /etc/init.d/gizmo-kiosk
+install -m644 gizmo-kiosk.confd /etc/conf.d/gizmo-kiosk
 install -m755 gizmo-kiosk-session /usr/local/bin/gizmo-kiosk-session
+install -m755 gizmo-keyboard.py /usr/local/bin/gizmo-keyboard
 install -Dm755 gizmo-kiosk-setup.sh /usr/local/sbin/gizmo-kiosk-setup
 install -m755 gizmo-kiosk-menu.py /usr/local/bin/gizmo-kiosk-menu
 install -m755 gizmo-kiosk-menu.initd /etc/init.d/gizmo-kiosk-menu

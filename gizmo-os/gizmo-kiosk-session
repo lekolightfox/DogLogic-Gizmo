@@ -10,6 +10,37 @@ log() { echo "gizmo-kiosk-session: $*" >&2; }
 # the transform itself whenever the unit is turned.
 gizmo-rotate output || log "could not set the output transform"
 
+# Compositor still there? cage starts us as its child; sway's exec reparents us, so under
+# sway look for its IPC socket (removed when sway exits) instead of our parent.
+alive() {
+	if [ -n "$SWAYSOCK" ]; then
+		[ -S "$SWAYSOCK" ]
+	else
+		kill -0 "$PPID" 2>/dev/null
+	fi
+}
+
+# sway: when HDMI goes away its workspace (with the "Gizmo HDMI" window) moves onto the
+# panel. Keep the panel showing workspace 1, the app's, whatever happens to the outputs.
+if [ -n "$SWAYSOCK" ]; then
+	swaymsg -t subscribe -m '["workspace"]' 2>/dev/null | while read -r _; do
+		swaymsg 'workspace number 1' >/dev/null 2>&1
+	done &
+fi
+
+# On-screen keyboard: pops up over the browser when a text field is tapped (sway only).
+GIZMO_KEYBOARD=
+if [ -n "$SWAYSOCK" ] && [ "$KIOSK_KEYBOARD" = on ] && command -v gizmo-keyboard >/dev/null; then
+	GIZMO_KEYBOARD=1
+	# shellcheck disable=SC1091
+	out=$(. /etc/conf.d/gizmo-rotate 2>/dev/null; echo "${ROTATE_OUTPUT:-eDP-1}")
+	while alive; do
+		gizmo-keyboard "$out"
+		sleep 2
+	done &
+fi
+export GIZMO_KEYBOARD		# gizmo-app starts browsers too
+
 run_app() {
 	case "$KIOSK_APP" in
 	browser)
@@ -30,8 +61,11 @@ run_app() {
 			if [ "$KIOSK_BROWSER_MODE" = windowed ]; then
 				set -- "$KIOSK_URL"
 			else
-				set -- --kiosk --app="$KIOSK_URL" --overscroll-history-navigation=0
+				set -- --app="$KIOSK_URL" --overscroll-history-navigation=0
+				# With the keyboard sway sizes the window (see sway_config in gizmo-kiosk).
+				[ -n "$GIZMO_KEYBOARD" ] || set -- --kiosk "$@"
 			fi
+			[ -n "$GIZMO_KEYBOARD" ] && set -- "$@" --enable-wayland-ime --wayland-text-input-version=3
 			# shellcheck disable=SC2086
 			chromium "$@" --ozone-platform=wayland --user-data-dir="$HOME/chromium" \
 				--no-first-run --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
@@ -62,7 +96,7 @@ run_app() {
 
 while :; do
 	# Compositor gone (or shutting down and waiting for us): stop relaunching.
-	kill -0 "$PPID" 2>/dev/null || exit 0
+	alive || exit 0
 	KIOSK_APP=browser KIOSK_BROWSER=chromium KIOSK_BROWSER_MODE=fullscreen KIOSK_URL="about:blank" KIOSK_RESTART_DELAY=2
 	# shellcheck disable=SC1090
 	[ -r "$CONF" ] && . "$CONF"

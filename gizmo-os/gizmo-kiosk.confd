@@ -1,0 +1,8 @@
+# /etc/conf.d/gizmo-kiosk - read by /etc/init.d/gizmo-kiosk.
+# Compositor: cage (panel only, the default) or sway (panel + HDMI second display: a
+# window titled "Gizmo HDMI" goes fullscreen there, touch pinned to the panel). After changing it run
+# `gizmo-kiosk-setup <app>` (installs sway) and `rc-service gizmo-kiosk restart`.
+KIOSK_COMPOSITOR=cage
+# On-screen keyboard for the browser (chromium): pops up when a text field is tapped. on or
+# off. Needs sway; `gizmo-kiosk-setup browser` chooses sway unless this is off.
+KIOSK_KEYBOARD=on

@@ -14,6 +14,8 @@ install -m755 gizmo-leds.initd /etc/init.d/gizmo-leds
 udevadm control --reload
 rc-update add gizmo-leds default >/dev/null
 rc-update -u >/dev/null 2>&1 || true
+# An update: the service does not unload the running driver, so the old version would stay.
+if [ -d /sys/module/gizmo_leds ]; then modprobe -r gizmo-leds; fi
 rc-service gizmo-leds restart
 udevadm settle
 for l in /sys/class/leds/gizmo:rgb:*; do

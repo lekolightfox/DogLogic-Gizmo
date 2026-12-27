@@ -378,7 +378,12 @@ def run(name):
     if kiosk_conf().get("KIOSK_BROWSER_MODE") == "windowed":
         page = [url]
     else:
-        page = ["--kiosk", "--app=" + url, "--overscroll-history-navigation=0"]
+        page = ["--app=" + url, "--overscroll-history-navigation=0"]
+        if not env.get("GIZMO_KEYBOARD"):
+            page.insert(0, "--kiosk")
+    # On-screen keyboard running (see gizmo-kiosk-session): sway sizes the window around it.
+    if env.get("GIZMO_KEYBOARD"):
+        page += ["--enable-wayland-ime", "--wayland-text-input-version=3"]
     sys.exit(subprocess.call(CHROMIUM + page + ["--user-data-dir=" + prof], env=env))
 
 
